@@ -37,4 +37,14 @@ class DublinCoreExtractorTest {
 
         assertEquals(List.of("k1", "k2", "k3"), dcSchema.getSubjects());
     }
+
+    @Test
+    void semicolonSeparatedKeywordsAreWrittenAsSeparateSubjects() {
+        BibEntry entry = new BibEntry(StandardEntryType.InProceedings)
+                .withField(StandardField.KEYWORDS, "ADR; MADR; architecture decision records; architectural decision records; Nygard");
+
+        new DublinCoreExtractor(dcSchema, xmpPreferences, entry).fillDublinCoreSchema();
+
+        assertEquals(List.of("ADR", "MADR", "architecture decision records", "architectural decision records", "Nygard"), dcSchema.getSubjects());
+    }
 }

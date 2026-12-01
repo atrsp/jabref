@@ -203,6 +203,7 @@ class XmpUtilReaderTest {
                 Arguments.of("<rdf:li rdf:resource=\"https://adr.github.io/madr/\"/>", "https://adr.github.io/madr/"),
                 Arguments.of("<rdf:li rdf:resource='https://adr.github.io/madr/'></rdf:li>", "https://adr.github.io/madr/"),
                 Arguments.of("<rdf:li rdf:resource=\"https://example.org/?a=1&amp;b=2\"/>", "https://example.org/?a=1&b=2"),
-                Arguments.of("<rdf:li>bibtex/url/https://adr.github.io/madr/</rdf:li>", "https://adr.github.io/madr/"));
+                Arguments.of("<rdf:li>bibtex/url/https://adr.github.io/madr/</rdf:li>", "https://adr.github.io/madr/"),
+                Arguments.of("<rdf:li rdf:resource=\"https://example.org/first\"/><rdf:li rdf:resource=\"https://example.org/second\"/>", "https://example.org/second"));
     }
 }

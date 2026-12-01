@@ -389,6 +389,23 @@ class XmpUtilWriterTest {
         assertEquals(List.of(Optional.of(original)), reimported.stream().map(entry -> entry.getField(StandardField.DOI)).toList());
     }
 
+    @Test
+    void reimportReadsUrlFromDublinCoreOnly() throws IOException, TransformerException {
+        String url = "https://adr.github.io/madr/";
+        Path pdf = createDefaultFile("url.pdf", tempDir);
+        new XmpUtilWriter(xmpPreferences).writeXmp(pdf, new BibEntry().withField(StandardField.URL, url), new BibDatabase());
+        // The document information holds a copy of the URL; remove it so that only the Dublin Core relation remains
+        Path dublinCoreOnlyPdf = tempDir.resolve("url-dublin-core-only.pdf");
+        try (PDDocument document = Loader.loadPDF(pdf.toFile())) {
+            document.getDocumentInformation().setCustomMetadataValue("bibtex/url", null);
+            document.save(dublinCoreOnlyPdf.toFile());
+        }
+
+        List<BibEntry> reimported = new XmpUtilReader().readXmp(dublinCoreOnlyPdf, xmpPreferences);
+
+        assertEquals(List.of(Optional.of(url)), reimported.stream().map(entry -> entry.getField(StandardField.URL)).toList());
+    }
+
     /// Creates a temporary PDF-file with a single empty page.
     private Path createDefaultFile(String fileName, Path tempDir) throws IOException {
         // create a default PDF

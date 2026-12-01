@@ -24,8 +24,11 @@ import org.jabref.model.entry.field.StandardField;
 import org.jabref.model.entry.field.UnknownField;
 import org.jabref.model.entry.types.EntryTypeFactory;
 
+import org.apache.xmpbox.XmpConstants;
 import org.apache.xmpbox.schema.DublinCoreSchema;
+import org.apache.xmpbox.type.Attribute;
 import org.apache.xmpbox.type.BadFieldValueException;
+import org.apache.xmpbox.type.TextType;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -37,6 +40,8 @@ public class DublinCoreExtractor {
     public static final String DC_COVERAGE = "coverage";
     public static final String DC_RIGHTS = "rights";
     public static final String DC_SOURCE = "source";
+
+    private static final String RDF_RESOURCE = XmpConstants.DEFAULT_RDF_PREFIX + ":resource";
 
     private static final Logger LOGGER = LoggerFactory.getLogger(DublinCoreExtractor.class);
 
@@ -336,6 +341,15 @@ public class DublinCoreExtractor {
         dcSchema.setSource(XmpUtilShared.toPlainText(source));
     }
 
+    /// BibTeX: url; DC: 'dc:relation' as RDF resource (https://www.w3.org/TR/rdf-syntax-grammar/#section-Syntax-list-elements)
+    ///
+    /// The opposite direction is handled when reading the XMP, because `DomXmpParser` drops the `rdf:resource` attribute.
+    private void fillUrl(String url) {
+        TextType resource = dcSchema.createTextType(XmpConstants.LIST_NAME, "");
+        resource.setAttribute(new Attribute(XmpConstants.RDF_NAMESPACE, RDF_RESOURCE, url));
+        dcSchema.addBagValue(DublinCoreSchema.RELATION, resource);
+    }
+
     /// All others (+ citation key) get packaged in the dc:relation attribute with `bibtex/` prefix in the content.
     /// The value of the given field is fetched from the class variable [DublinCoreExtractor#bibEntry].
     private void fillCustomField(Field field) {
@@ -390,6 +404,8 @@ public class DublinCoreExtractor {
                             this.fillKeywords(value);
                     case TITLE ->
                             this.fillTitle(value);
+                    case URL ->
+                            this.fillUrl(value);
                     case LANGUAGE ->
                             this.fillLanguages(value);
                     case FILE -> {

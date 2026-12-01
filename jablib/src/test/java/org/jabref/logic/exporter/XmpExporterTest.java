@@ -72,6 +72,36 @@ class XmpExporterTest {
     }
 
     @Test
+    void exportUrlAsRdfResource(@TempDir Path testFolder) throws IOException, SaveException, ParserConfigurationException, TransformerException {
+        Path file = testFolder.resolve("ThisIsARandomlyNamedFile");
+        Files.createFile(file);
+
+        BibEntry entry = new BibEntry()
+                .withField(StandardField.URL, "https://example.org/?a=1&b=2");
+
+        exporter.export(databaseContext, file, List.of(entry));
+        String actual = String.join("\n", Files.readAllLines(file));
+        String expected = """
+                  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+                    <rdf:Description rdf:about="">
+                      <dc:relation>
+                        <rdf:Bag>
+                          <rdf:li rdf:resource="https://example.org/?a=1&amp;b=2"/>
+                        </rdf:Bag>
+                      </dc:relation>
+                      <dc:format>application/pdf</dc:format>
+                      <dc:type>
+                        <rdf:Bag>
+                          <rdf:li>Misc</rdf:li>
+                        </rdf:Bag>
+                      </dc:type>
+                    </rdf:Description>
+                  </rdf:RDF>
+                """.stripTrailing();
+        assertEquals(expected, actual);
+    }
+
+    @Test
     void writeMultipleEntriesInASingleFile(@TempDir Path testFolder) throws IOException, SaveException, ParserConfigurationException, TransformerException {
         Path file = testFolder.resolve("ThisIsARandomlyNamedFile");
         Files.createFile(file);

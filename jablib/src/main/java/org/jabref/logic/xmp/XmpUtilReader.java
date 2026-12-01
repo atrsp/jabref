@@ -9,10 +9,13 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.SequencedCollection;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import org.jabref.logic.bibtex.comparator.BibEntryCompare;
 import org.jabref.model.entry.BibEntry;
 import org.jabref.model.entry.LinkedFile;
+import org.jabref.model.entry.field.StandardField;
 import org.jabref.model.schema.DublinCoreSchemaCustom;
 
 import org.apache.pdfbox.Loader;
@@ -34,6 +37,10 @@ public class XmpUtilReader {
 
     private static final String START_TAG = "<rdf:Description";
     private static final String END_TAG = "</rdf:Description>";
+
+    private static final Pattern DC_RELATION = Pattern.compile("<dc:relation>.*?</dc:relation>", Pattern.DOTALL);
+    private static final Pattern RESOURCE_LIST_ITEM = Pattern.compile("<rdf:li\\s+rdf:resource\\s*=\\s*([\"'])(.*?)\\1\\s*(?:/>|>\\s*</rdf:li>)", Pattern.DOTALL);
+    private static final String URL_RELATION_PREFIX = XmpUtilShared.BIBTEX_DI_FIELD_NAME_PREFIX + StandardField.URL.getName() + '/';
 
     private static final XmpUtilShared XMP_UTIL_SHARED = new XmpUtilShared();
 
@@ -157,6 +164,7 @@ public class XmpUtilReader {
             LOGGER.debug("Could not read XMP metadata stream. Returning empty list.", e);
             return List.of();
         }
+        xmp = convertResourceRelationsToUrls(xmp);
 
         // Simple-string based solution to check for XML elements
         //   <rdf:Description xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">...
@@ -190,6 +198,14 @@ public class XmpUtilReader {
             }
         }
         return metaList;
+    }
+
+    /// A URL in `dc:relation` is an RDF resource (`<rdf:li rdf:resource="https://..."/>`), but `DomXmpParser` drops the `rdf:resource` attribute.
+    /// Rewriting such an item to the `bibtex/url/` text form keeps the URL, which [DublinCoreExtractor] then reads as `url` field.
+    private static String convertResourceRelationsToUrls(String xmp) {
+        return DC_RELATION.matcher(xmp).replaceAll(relation ->
+                Matcher.quoteReplacement(RESOURCE_LIST_ITEM.matcher(relation.group())
+                                                           .replaceAll(item -> Matcher.quoteReplacement("<rdf:li>" + URL_RELATION_PREFIX + item.group(2) + "</rdf:li>"))));
     }
 
     /// Loads the specified file with the basic pdfbox functionality and uses an empty string as default password.

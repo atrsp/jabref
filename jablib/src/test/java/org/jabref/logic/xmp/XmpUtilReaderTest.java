@@ -1,11 +1,14 @@
 package org.jabref.logic.xmp;
 
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.net.URISyntaxException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 import javax.xml.transform.TransformerException;
 
@@ -22,6 +25,7 @@ import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDDocumentInformation;
 import org.apache.pdfbox.pdmodel.PDPage;
+import org.apache.pdfbox.pdmodel.common.PDMetadata;
 import org.apache.xmpbox.XMPMetadata;
 import org.apache.xmpbox.schema.DublinCoreSchema;
 import org.junit.jupiter.api.BeforeEach;
@@ -29,6 +33,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.Answers;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -155,5 +162,46 @@ class XmpUtilReaderTest {
                 .withField(StandardField.AUTHOR, "Smith")
                 .withFiles(List.of(new LinkedFile("", pdf, "PDF")));
         assertEquals(List.of(expected), entries);
+    }
+
+    @ParameterizedTest
+    @MethodSource("urlRelations")
+    void readXmpReadsUrlFromRelation(String relationItem, String url, @TempDir Path tempDir) throws IOException {
+        Path pdf = tempDir.resolve("url.pdf");
+        String xmp = """
+                <?xpacket begin="" id="W5M0MpCehiHzreSzNTczkc9d"?>
+                <x:xmpmeta xmlns:x="adobe:ns:meta/">
+                  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+                    <rdf:Description rdf:about="">
+                      <dc:relation>
+                        <rdf:Bag>
+                          %s
+                        </rdf:Bag>
+                      </dc:relation>
+                    </rdf:Description>
+                  </rdf:RDF>
+                </x:xmpmeta>
+                <?xpacket end="w"?>
+                """.formatted(relationItem);
+        try (PDDocument document = new PDDocument()) {
+            document.addPage(new PDPage());
+            document.getDocumentCatalog().setMetadata(new PDMetadata(document, new ByteArrayInputStream(xmp.getBytes(StandardCharsets.UTF_8))));
+            document.save(pdf.toFile());
+        }
+
+        List<BibEntry> entries = xmpUtilReader.readXmp(pdf, xmpPreferences);
+
+        BibEntry expected = new BibEntry()
+                .withField(StandardField.URL, url)
+                .withFiles(List.of(new LinkedFile("", pdf, "PDF")));
+        assertEquals(List.of(expected), entries);
+    }
+
+    private static Stream<Arguments> urlRelations() {
+        return Stream.of(
+                Arguments.of("<rdf:li rdf:resource=\"https://adr.github.io/madr/\"/>", "https://adr.github.io/madr/"),
+                Arguments.of("<rdf:li rdf:resource='https://adr.github.io/madr/'></rdf:li>", "https://adr.github.io/madr/"),
+                Arguments.of("<rdf:li rdf:resource=\"https://example.org/?a=1&amp;b=2\"/>", "https://example.org/?a=1&b=2"),
+                Arguments.of("<rdf:li>bibtex/url/https://adr.github.io/madr/</rdf:li>", "https://adr.github.io/madr/"));
     }
 }

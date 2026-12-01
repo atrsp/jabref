@@ -345,6 +345,7 @@ public class DublinCoreExtractor {
     ///
     /// The opposite direction is handled when reading the XMP, because `DomXmpParser` drops the `rdf:resource` attribute.
     private void fillUrl(String url) {
+        // [impl->req~export.xmp.url-rdf-resource~1]
         TextType resource = dcSchema.createTextType(XmpConstants.LIST_NAME, "");
         resource.setAttribute(new Attribute(XmpConstants.RDF_NAMESPACE, RDF_RESOURCE, url));
         dcSchema.addBagValue(DublinCoreSchema.RELATION, resource);

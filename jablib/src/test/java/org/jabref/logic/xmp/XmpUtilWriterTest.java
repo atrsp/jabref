@@ -391,6 +391,7 @@ class XmpUtilWriterTest {
 
     @Test
     void reimportReadsUrlFromDublinCoreOnly() throws IOException, TransformerException {
+        // [utest->req~import.xmp.url-rdf-resource~1]
         String url = "https://adr.github.io/madr/";
         Path pdf = createDefaultFile("url.pdf", tempDir);
         new XmpUtilWriter(xmpPreferences).writeXmp(pdf, new BibEntry().withField(StandardField.URL, url), new BibDatabase());

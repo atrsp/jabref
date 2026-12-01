@@ -222,4 +222,15 @@ see: [JabRef issue #17549](https://github.com/JabRef/jabref/issues/17549)
 
 Needs: impl, utest
 
+## XMP import must read URLs stored as RDF resources
+`req~import.xmp.url-rdf-resource~1`
+
+A `<rdf:li rdf:resource="..."/>` item in `dc:relation` is imported as `url` field.
+The text form `bibtex/url/...` written by earlier JabRef versions is still imported.
+If a relation contains several resources, the last one is kept.
+
+See [issue 12270](https://github.com/JabRef/jabref/issues/12270).
+
+Needs: impl, utest
+
 <!-- markdownlint-disable-file MD022 -->

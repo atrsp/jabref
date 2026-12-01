@@ -147,5 +147,15 @@ See the [RIS date tags](https://web.archive.org/web/20100726182353/http://www.re
 
 Needs: impl, utest
 
+## XMP export must write the URL as an RDF resource
+`req~export.xmp.url-rdf-resource~1`
+
+The `url` field is written to `dc:relation` as `<rdf:li rdf:resource="..."/>` instead of the text `bibtex/url/...`, following the [RDF syntax for list elements](https://www.w3.org/TR/rdf-syntax-grammar/#section-Syntax-list-elements).
+This lets other tools recognize the URL as a link.
+
+See [issue 12270](https://github.com/JabRef/jabref/issues/12270).
+
+Needs: impl, utest
+
 <!-- markdownlint-disable-file MD013 MD033 MD041 -->
 <!-- markdownlint-disable-file MD022 -->

@@ -167,6 +167,7 @@ class XmpUtilReaderTest {
     @ParameterizedTest
     @MethodSource("urlRelations")
     void readXmpReadsUrlFromRelation(String relationItem, String url, @TempDir Path tempDir) throws IOException {
+        // [utest->req~import.xmp.url-rdf-resource~1]
         Path pdf = tempDir.resolve("url.pdf");
         String xmp = """
                 <?xpacket begin="" id="W5M0MpCehiHzreSzNTczkc9d"?>

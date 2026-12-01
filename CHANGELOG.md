@@ -14,6 +14,7 @@ Note that this project **does not** adhere to [Semantic Versioning](https://semv
 ### Changed
 
 - We changed how JabRef opens older libraries by asking which conversions to perform and remembering your choices. [#16941](https://github.com/JabRef/jabref/pull/16941)
+- We changed PDF metadata (XMP) to store URLs as links, and JabRef now imports such links from PDFs. [#12270](https://github.com/JabRef/jabref/issues/12270)
 
 ### Fixed
 

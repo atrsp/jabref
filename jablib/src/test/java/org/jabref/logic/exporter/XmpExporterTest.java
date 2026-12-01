@@ -73,6 +73,7 @@ class XmpExporterTest {
 
     @Test
     void exportUrlAsRdfResource(@TempDir Path testFolder) throws IOException, SaveException, ParserConfigurationException, TransformerException {
+        // [utest->req~export.xmp.url-rdf-resource~1]
         Path file = testFolder.resolve("ThisIsARandomlyNamedFile");
         Files.createFile(file);
 

@@ -203,6 +203,7 @@ public class XmpUtilReader {
     /// A URL in `dc:relation` is an RDF resource (`<rdf:li rdf:resource="https://..."/>`), but `DomXmpParser` drops the `rdf:resource` attribute.
     /// Rewriting such an item to the `bibtex/url/` text form keeps the URL, which [DublinCoreExtractor] then reads as `url` field.
     private static String convertResourceRelationsToUrls(String xmp) {
+        // [impl->req~import.xmp.url-rdf-resource~1]
         return DC_RELATION.matcher(xmp).replaceAll(relation ->
                 Matcher.quoteReplacement(RESOURCE_LIST_ITEM.matcher(relation.group())
                                                            .replaceAll(item -> Matcher.quoteReplacement("<rdf:li>" + URL_RELATION_PREFIX + item.group(2) + "</rdf:li>"))));

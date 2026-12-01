@@ -43,3 +43,19 @@ Example XMP metadata from a PDF file (src/test/resources/org/jabref/logic/import
 ```
 
 `org.apache.xmpbox.xml.DomXmpParser` cannot ignore unknown namespaces. Therefore, we need to exact the known elements.
+
+## URLs in Dublin Core
+
+JabRef writes the `url` field as RDF resource in `dc:relation`:
+
+```xml
+<dc:relation>
+  <rdf:Bag>
+    <rdf:li rdf:resource="https://adr.github.io/madr/"/>
+  </rdf:Bag>
+</dc:relation>
+```
+
+`DomXmpParser` drops the `rdf:resource` attribute of list items.
+Therefore, `XmpUtilReader` rewrites such an item to the text form `bibtex/url/https://adr.github.io/madr/` before parsing.
+This text form was written by earlier JabRef versions and is still read.

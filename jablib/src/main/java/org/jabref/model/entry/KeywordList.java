@@ -109,9 +109,51 @@ public class KeywordList implements Iterable<Keyword> {
         List<String> keywordTokens = splitByDelimiters(keywordString, effectiveDelimiters);
         KeywordList keywordList = new KeywordList();
         for (String keywordToken : keywordTokens) {
-            parse(keywordToken, NO_KEYWORD_DELIMITER).forEach(keywordList::add);
+            keywordList.add(parseKeywordToken(keywordToken, effectiveDelimiters));
         }
         return keywordList;
+    }
+
+    private static Keyword parseKeywordToken(@NonNull String keywordToken, @NonNull List<Character> effectiveDelimiters) {
+        List<String> hierarchy = new ArrayList<>();
+        StringBuilder currentToken = new StringBuilder();
+        boolean isEscaping = false;
+        int braceDepth = 0;
+
+        for (char currentChar : keywordToken.toCharArray()) {
+            if (isEscaping) {
+                if ((braceDepth == 0)
+                        && ((currentChar == Keyword.DEFAULT_ESCAPE_SYMBOL)
+                        || (currentChar == Keyword.DEFAULT_HIERARCHICAL_DELIMITER)
+                        || effectiveDelimiters.contains(currentChar))) {
+                    currentToken.append(currentChar);
+                } else {
+                    currentToken.append(Keyword.DEFAULT_ESCAPE_SYMBOL).append(currentChar);
+                }
+                isEscaping = false;
+            } else if (currentChar == Keyword.DEFAULT_ESCAPE_SYMBOL) {
+                isEscaping = true;
+            } else if (currentChar == OPENING_BRACE) {
+                currentToken.append(currentChar);
+                braceDepth++;
+            } else if (currentChar == CLOSING_BRACE) {
+                currentToken.append(currentChar);
+                if (braceDepth > 0) {
+                    braceDepth--;
+                }
+            } else if ((braceDepth == 0) && (currentChar == Keyword.DEFAULT_HIERARCHICAL_DELIMITER)) {
+                hierarchy.add(currentToken.toString().trim());
+                currentToken.setLength(0);
+            } else {
+                currentToken.append(currentChar);
+            }
+        }
+
+        if (isEscaping) {
+            currentToken.append(Keyword.DEFAULT_ESCAPE_SYMBOL);
+        }
+        hierarchy.add(currentToken.toString().trim());
+        return Keyword.of(hierarchy);
     }
 
     /// Parses the keyword list by inferring a single delimiter using the given priority order.

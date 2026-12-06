@@ -122,6 +122,12 @@ class KeywordListTest {
     }
 
     @Test
+    void parseWithMultipleDelimitersPreservesLatexCommandsAndBracedHierarchy() {
+        assertEquals(new KeywordList("M{\\\"u}ller", "{A > B}", "{CEUR}"),
+                KeywordList.parseWithMultipleDelimiters("M{\\\"u}ller, {A > B}, {CEUR}", List.of(',')));
+    }
+
+    @Test
     void parseHierarchicalChain() {
         Keyword expected = Keyword.of(List.of("Parent", "Node", "Child"));
 

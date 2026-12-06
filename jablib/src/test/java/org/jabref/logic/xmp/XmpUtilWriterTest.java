@@ -19,11 +19,16 @@ import org.jabref.model.entry.types.StandardEntryType;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
+import org.apache.xmpbox.XMPMetadata;
+import org.apache.xmpbox.schema.DublinCoreSchema;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import static org.jabref.logic.xmp.DublinCoreExtractor.DC_COVERAGE;
 import static org.jabref.logic.xmp.DublinCoreExtractor.DC_RIGHTS;
@@ -239,6 +244,30 @@ class XmpUtilWriterTest {
         try (Stream<Path> files = Files.list(tempDir)) {
             assertEquals(List.of(pdfFile), files.toList());
         }
+    }
+
+    private static Stream<Arguments> writeKeywordsAsSeparateDublinCoreSubjects() {
+    return Stream.of(
+            
+            Arguments.of(
+                    "ADR; MADR; architecture decision records; architectural decision records; Nygard",
+                    List.of("ADR", "MADR", "architecture decision records", "architectural decision records", "Nygard")
+            )
+    );
+    }
+
+    @ParameterizedTest
+    @MethodSource
+    void writeKeywordsAsSeparateDublinCoreSubjects(String keywordsField, List<String> expectedSubjects, @TempDir Path tempDir) throws IOException, TransformerException {
+        Path pdfFile = this.createDefaultFile("JabRef_keywords.pdf", tempDir);
+        BibEntry entry = new BibEntry(StandardEntryType.InProceedings)
+                .withField(StandardField.KEYWORDS, keywordsField);
+
+        new XmpUtilWriter(xmpPreferences).writeXmp(pdfFile.toAbsolutePath(), entry, null);
+
+        List<XMPMetadata> metadata = new XmpUtilReader().readRawXmp(pdfFile);
+        DublinCoreSchema dcSchema = metadata.getFirst().getDublinCoreSchema();
+        assertEquals(expectedSubjects, dcSchema.getSubjects());
     }
 
     /// Creates a temporary PDF-file with a single empty page.

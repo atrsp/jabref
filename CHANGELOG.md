@@ -15,6 +15,8 @@ Note that this project **does not** adhere to [Semantic Versioning](https://semv
 
 ### Fixed
 
+- We fixed an issue where keywords were written as a single XMP subject instead of separate subjects. [#12270](https://github.com/JabRef/jabref/issues/12270)
+
 ### Removed
 
 ## [6.0-beta.2] - 2026-11-24

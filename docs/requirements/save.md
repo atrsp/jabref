@@ -31,6 +31,17 @@ A failed write must leave the original file untouched and must not leave tempora
 
 Needs: impl, utest
 
+## XMP export must write each keyword as a separate Dublin Core subject
+`req~logic.xmp.keywords-as-subjects~1`
+
+When exporting a BibTeX entry to XMP metadata, each keyword in `keywords` must be written as a separate `rdf:li` item within `dc:subject`, in plain text, respecting braces, escapes, and hierarchical chains.
+
+The configured keyword separator is tried first, falling back to `;` and `,` when the configured separator does not split the field.
+
+See [JabRef/jabref#12270](https://github.com/JabRef/jabref/issues/12270).
+
+Needs: impl, utest
+
 ## Template export failures must preserve the destination file
 `req~logic.exporter.preserve-output-on-template-failure~1`
 

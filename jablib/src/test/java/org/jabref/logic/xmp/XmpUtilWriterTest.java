@@ -274,6 +274,7 @@ class XmpUtilWriterTest {
 
     @ParameterizedTest
     @MethodSource
+    // [utest->req~logic.xmp.keywords-as-subjects~1]
     void writeKeywordsAsSeparateDublinCoreSubjects(String keywordsField, List<String> expectedSubjects, @TempDir Path tempDir) throws IOException, TransformerException {
         Path pdfFile = this.createDefaultFile("JabRef_keywords.pdf", tempDir);
         BibEntry entry = new BibEntry(StandardEntryType.InProceedings)
@@ -287,6 +288,7 @@ class XmpUtilWriterTest {
     }
 
     @Test
+    // [utest->req~logic.xmp.keywords-as-subjects~1]
     void writeKeywordsRespectsRegexMetacharacterSeparator(@TempDir Path tempDir) throws IOException, TransformerException {
         when(xmpPreferences.getKeywordSeparator()).thenReturn('.');
         Path pdfFile = this.createDefaultFile("JabRef_regex_separator.pdf", tempDir);

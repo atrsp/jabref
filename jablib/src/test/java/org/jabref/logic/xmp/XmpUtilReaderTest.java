@@ -7,17 +7,24 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 
+import javax.xml.transform.TransformerException;
+
 import org.jabref.logic.importer.ImportFormatPreferences;
 import org.jabref.logic.importer.fileformat.BibtexImporter;
 import org.jabref.model.entry.BibEntry;
 import org.jabref.model.entry.LinkedFile;
+import org.jabref.model.entry.field.StandardField;
+import org.jabref.model.entry.types.StandardEntryType;
 import org.jabref.model.schema.DublinCoreSchemaCustom;
 import org.jabref.model.util.DummyFileUpdateMonitor;
 
+import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.xmpbox.XMPMetadata;
 import org.apache.xmpbox.schema.DublinCoreSchema;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.mockito.Answers;
@@ -118,5 +125,32 @@ class XmpUtilReaderTest {
     void readNoDescriptionMetadata() throws IOException, URISyntaxException {
         List<BibEntry> entries = xmpUtilReader.readXmp(Path.of(XmpUtilShared.class.getResource("no_description_metadata.pdf").toURI()), xmpPreferences);
         assertEquals(List.of(), entries);
+    }
+
+    @Test
+    // [utest->req~logic.xmp.keywords-as-subjects~1]
+    void roundTripSemicolonSeparatedKeywordsWithCommaPreference(@TempDir Path tempDir) throws IOException, TransformerException {
+        Path pdfFile = tempDir.resolve("keywords_roundtrip.pdf");
+        try (PDDocument pdf = new PDDocument()) {
+            pdf.addPage(new PDPage());
+            pdf.save(pdfFile.toAbsolutePath().toString());
+        }
+
+        BibEntry entry = new BibEntry(StandardEntryType.InProceedings)
+                .withCitationKey("KoppAZ-MADR-ZEUS-2018")
+                .withField(StandardField.AUTHOR, "Kopp, Oliver and Armbruster, Anita and Zimmermann, Olaf")
+                .withField(StandardField.TITLE, "Markdown Architectural Decision Records: Format and Tool Support")
+                .withField(StandardField.KEYWORDS, "ADR; MADR; architecture decision records; architectural decision records; Nygard");
+
+        new XmpUtilWriter(xmpPreferences).writeXmp(pdfFile, entry, null);
+
+        List<XMPMetadata> meta = xmpUtilReader.readRawXmp(pdfFile);
+        DublinCoreSchema dcSchema = DublinCoreSchemaCustom.copyDublinCoreSchema(meta.getFirst().getDublinCoreSchema());
+        BibEntry extracted = new DublinCoreExtractor(dcSchema, xmpPreferences, new BibEntry()).extractBibtexEntry().orElseThrow();
+
+        assertEquals(
+                Optional.of("ADR, MADR, architecture decision records, architectural decision records, Nygard"),
+                extracted.getField(StandardField.KEYWORDS)
+        );
     }
 }

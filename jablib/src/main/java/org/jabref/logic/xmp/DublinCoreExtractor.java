@@ -381,7 +381,8 @@ public class DublinCoreExtractor {
                 continue;
             }
 
-            String value = unprotectTermsFormatter.format(bibEntry.getField(field).get());
+            String rawValue = bibEntry.getField(field).get();
+            String value = unprotectTermsFormatter.format(rawValue);
             if (field instanceof StandardField standardField) {
                 switch (standardField) {
                     case EDITOR ->
@@ -397,7 +398,7 @@ public class DublinCoreExtractor {
                     case PUBLISHER ->
                             this.fillPublisher(value);
                     case KEYWORDS ->
-                            this.fillKeywords(value);
+                            this.fillKeywords(rawValue);
                     case TITLE ->
                             this.fillTitle(value);
                     case LANGUAGE ->

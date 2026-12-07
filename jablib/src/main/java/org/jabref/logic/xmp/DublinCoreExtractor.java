@@ -8,6 +8,7 @@ import java.util.SortedSet;
 import java.util.TreeSet;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
+import java.util.stream.Stream;
 
 import org.jabref.logic.bibtex.TypedBibEntry;
 import org.jabref.logic.formatter.casechanger.UnprotectTermsFormatter;
@@ -17,12 +18,15 @@ import org.jabref.model.entry.Author;
 import org.jabref.model.entry.AuthorList;
 import org.jabref.model.entry.BibEntry;
 import org.jabref.model.entry.Date;
+import org.jabref.model.entry.Keyword;
+import org.jabref.model.entry.KeywordList;
 import org.jabref.model.entry.Month;
 import org.jabref.model.entry.field.Field;
 import org.jabref.model.entry.field.FieldFactory;
 import org.jabref.model.entry.field.StandardField;
 import org.jabref.model.entry.field.UnknownField;
 import org.jabref.model.entry.types.EntryTypeFactory;
+import org.jabref.model.strings.LatexToUnicodeAdapter;
 
 import org.apache.xmpbox.schema.DublinCoreSchema;
 import org.apache.xmpbox.type.BadFieldValueException;
@@ -304,9 +308,15 @@ public class DublinCoreExtractor {
 
     /// BibTeX: keywords; DC: 'dc:subject'
     private void fillKeywords(String value) {
-        String[] keywords = value.split(xmpPreferences.getKeywordSeparator().toString());
-        for (String keyword : keywords) {
-            dcSchema.addSubject(keyword.trim());
+        // [impl->req~logic.xmp.keywords-as-subjects~1]
+        Character separator = Optional.ofNullable(xmpPreferences.getKeywordSeparator()).orElse(',');
+        List<Character> delimiters = Stream.of(separator, ';', ',').distinct().toList();
+        KeywordList keywords = KeywordList.parseWithPrioritizedDelimiters(value, delimiters);
+        for (Keyword keyword : keywords) {
+            String plainKeyword = LatexToUnicodeAdapter.format(keyword.toString());
+            if (!plainKeyword.isBlank()) {
+                dcSchema.addSubject(plainKeyword);
+            }
         }
     }
 

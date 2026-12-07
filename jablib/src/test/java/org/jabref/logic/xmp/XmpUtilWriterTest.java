@@ -247,13 +247,29 @@ class XmpUtilWriterTest {
     }
 
     private static Stream<Arguments> writeKeywordsAsSeparateDublinCoreSubjects() {
-    return Stream.of(
-            
-            Arguments.of(
-                    "ADR; MADR; architecture decision records; architectural decision records; Nygard",
-                    List.of("ADR", "MADR", "architecture decision records", "architectural decision records", "Nygard")
-            )
-    );
+        return Stream.of(
+                // Example from https://github.com/JabRef/jabref/issues/12270
+                Arguments.of(
+                        "ADR; MADR; architecture decision records; architectural decision records; Nygard",
+                        List.of("ADR", "MADR", "architecture decision records", "architectural decision records", "Nygard")
+                ),
+                Arguments.of(
+                        "k1, k2",
+                        List.of("k1", "k2")
+                ),
+                Arguments.of(
+                        "{Smith, John}, ADR",
+                        List.of("Smith, John", "ADR")
+                ),
+                Arguments.of(
+                        "M{\\\"u}ller, {CEUR}",
+                        List.of("Müller", "CEUR")
+                ),
+                Arguments.of(
+                        "Parent > Child, Other",
+                        List.of("Parent > Child", "Other")
+                )
+        );
     }
 
     @ParameterizedTest
@@ -268,6 +284,33 @@ class XmpUtilWriterTest {
         List<XMPMetadata> metadata = new XmpUtilReader().readRawXmp(pdfFile);
         DublinCoreSchema dcSchema = metadata.getFirst().getDublinCoreSchema();
         assertEquals(expectedSubjects, dcSchema.getSubjects());
+    }
+
+    @Test
+    void writeKeywordsRespectsRegexMetacharacterSeparator(@TempDir Path tempDir) throws IOException, TransformerException {
+        when(xmpPreferences.getKeywordSeparator()).thenReturn('.');
+        Path pdfFile = this.createDefaultFile("JabRef_regex_separator.pdf", tempDir);
+        BibEntry entry = new BibEntry(StandardEntryType.Article)
+                .withField(StandardField.KEYWORDS, "alpha. beta");
+
+        new XmpUtilWriter(xmpPreferences).writeXmp(pdfFile.toAbsolutePath(), entry, null);
+
+        List<XMPMetadata> metadata = new XmpUtilReader().readRawXmp(pdfFile);
+        DublinCoreSchema dcSchema = metadata.getFirst().getDublinCoreSchema();
+        assertEquals(List.of("alpha", "beta"), dcSchema.getSubjects());
+    }
+
+    @Test
+    void writeKeywordsPrioritizesConfiguredSeparatorOverFallbackDelimiters(@TempDir Path tempDir) throws IOException, TransformerException {
+        Path pdfFile = this.createDefaultFile("JabRef_priority_separator.pdf", tempDir);
+        BibEntry entry = new BibEntry(StandardEntryType.Article)
+                .withField(StandardField.KEYWORDS, "k1; k2, k3");
+
+        new XmpUtilWriter(xmpPreferences).writeXmp(pdfFile.toAbsolutePath(), entry, null);
+
+        List<XMPMetadata> metadata = new XmpUtilReader().readRawXmp(pdfFile);
+        DublinCoreSchema dcSchema = metadata.getFirst().getDublinCoreSchema();
+        assertEquals(List.of("k1; k2", "k3"), dcSchema.getSubjects());
     }
 
     /// Creates a temporary PDF-file with a single empty page.

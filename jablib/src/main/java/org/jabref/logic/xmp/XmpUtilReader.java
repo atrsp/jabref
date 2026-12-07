@@ -2,17 +2,13 @@ package org.jabref.logic.xmp;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.SequencedCollection;
-
-import org.jabref.logic.bibtex.comparator.BibEntryCompare;
-import org.jabref.model.entry.BibEntry;
-import org.jabref.model.entry.LinkedFile;
-import org.jabref.model.schema.DublinCoreSchemaCustom;
 
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
@@ -21,6 +17,10 @@ import org.apache.pdfbox.pdmodel.PDDocumentInformation;
 import org.apache.pdfbox.pdmodel.common.PDMetadata;
 import org.apache.xmpbox.XMPMetadata;
 import org.apache.xmpbox.schema.DublinCoreSchema;
+import org.jabref.logic.bibtex.comparator.BibEntryCompare;
+import org.jabref.model.entry.BibEntry;
+import org.jabref.model.entry.LinkedFile;
+import org.jabref.model.schema.DublinCoreSchemaCustom;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -128,7 +128,13 @@ public class XmpUtilReader {
 
         List<XMPMetadata> metaList = new ArrayList<>();
 
-        String xmp = metaRaw.getCOSObject().toTextString();
+        String xmp;
+        try {
+            xmp = new String(metaRaw.toByteArray(), StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            LOGGER.debug("Could not read XMP metadata", e);
+            return metaList;
+        }
 
         // Simple-string based solution to check for XML elements
         //   <rdf:Description xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">...
@@ -156,7 +162,7 @@ public class XmpUtilReader {
             LOGGER.debug("Parsing RDF Description {}", xmpMetaString);
 
             try {
-                metaList.add(XMP_UTIL_SHARED.parseXmpMetadata(new ByteArrayInputStream(xmpMetaString.getBytes())));
+                metaList.add(XMP_UTIL_SHARED.parseXmpMetadata(new ByteArrayInputStream(xmpMetaString.getBytes(StandardCharsets.UTF_8))));
             } catch (IOException ex) {
                 LOGGER.debug("Problem parsing XMP schema. Continuing with other schemas.", ex);
             }
